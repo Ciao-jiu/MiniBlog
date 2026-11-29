@@ -54,6 +54,18 @@ func setupTestRouter(t *testing.T) *gin.Engine {
 	if err := database.RDB.FlushDB(context.Background()).Err(); err != nil {
 		t.Fatalf("清理测试Redis失败: %v", err)
 	}
+
+	if err := database.DB.Session(&gorm.Session{
+		AllowGlobalUpdate: true,
+	}).Unscoped().Delete(&models.Article{}).Error; err != nil {
+		t.Fatalf("清理文章失败：%v", err)
+	}
+
+	if err := database.DB.Session(&gorm.Session{
+		AllowGlobalUpdate: true,
+	}).Unscoped().Delete(&models.User{}).Error; err != nil {
+		t.Fatalf("清理测试用户失败：%v", err)
+	}
 	database.DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.Article{})
 	database.DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.User{})
 	gin.SetMode(gin.TestMode)
