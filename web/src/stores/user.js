@@ -1,22 +1,34 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
-export const useUserStore = defineStore('user', () => {
+/**
+ * 用户状态：持久化到 localStorage（pinia-plugin-persistedstate）
+ * 存储 userId 便于前端做"是否作者"的判断
+ */
+export const useUserStore = defineStore(
+  'user',
+  () => {
     const token = ref('')
     const username = ref('')
-    function setAuth(newToken, newUsername) {
-        console.log("正在存入的用户名:", newUsername)
-        token.value = newToken
-        username.value = newUsername
+    const userId = ref(null)
+
+    const isLoggedIn = computed(() => Boolean(token.value))
+
+    function setAuth({ token: newToken, user }) {
+      token.value = newToken
+      username.value = user?.username || ''
+      userId.value = user?.id ?? null
     }
 
     function logout() {
-        token.value = ''
-        username.value = ''
+      token.value = ''
+      username.value = ''
+      userId.value = null
     }
 
-    return  {token, username, setAuth, logout }
-}, {
-    // 启用持久化插件
-    persist: true
-})
+    return { token, username, userId, isLoggedIn, setAuth, logout }
+  },
+  {
+    persist: true,
+  },
+)
