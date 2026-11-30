@@ -9,3 +9,11 @@ func Env(key, fallback string) string {
 	}
 	return fallback
 }
+
+func MustEnv(key string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		panic("缺少必需的环境变量：" + key)
+	}
+	return value
+}

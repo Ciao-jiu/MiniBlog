@@ -19,6 +19,11 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestMain(m *testing.M) {
+	os.Setenv("MINIBLOG_JWT_SECRET", "test-only-srcret-do-not-use-in-prod")
+	os.Exit(m.Run())
+}
+
 // 初始化测试环境
 // 中间件/路由测试
 func setupRouter() *gin.Engine {
@@ -50,7 +55,7 @@ func setupTestRouter(t *testing.T) *gin.Engine {
 		redisAddr = "127.0.0.1:6379"
 	}
 	//RDB Redis DataBase
-	database.RDB = redis.NewClient(&redis.Options{Addr: redisAddr})
+	database.RDB = redis.NewClient(&redis.Options{Addr: redisAddr, DB: 15})
 	if err := database.RDB.FlushDB(context.Background()).Err(); err != nil {
 		t.Fatalf("清理测试Redis失败: %v", err)
 	}
@@ -66,8 +71,8 @@ func setupTestRouter(t *testing.T) *gin.Engine {
 	}).Unscoped().Delete(&models.User{}).Error; err != nil {
 		t.Fatalf("清理测试用户失败：%v", err)
 	}
-	database.DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.Article{})
-	database.DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.User{})
+	// database.DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.Article{})
+	// database.DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.User{})
 	gin.SetMode(gin.TestMode)
 	return router.SetupRouter()
 
@@ -179,5 +184,18 @@ func TestUpdateArticleForbiddenForOtherUser(t *testing.T) {
 	}
 	if article.Title != "original title" || article.Content != "original content" {
 		t.Fatalf("文章被越权修改：title=%q,content=%q", article.Title, article.Content)
+	}
+}
+
+func TestRegisterDuplicateUsernmeReturnsConfiit(t *testing.T) {
+	r := setupTestRouter(t)
+	body := `{"username":"dupuser","password":"password123"}`
+	first := performJSONRequest(t, r, http.MethodPost, "/api/v1/register", body, "")
+	if first.Code != http.StatusCreated {
+		t.Fatalf("首次注册失败：状态码 %d, 响应 %s", first.Code, first.Body.String())
+	}
+	second := performJSONRequest(t, r, http.MethodPost, "/api/v1/register", body, "")
+	if second.Code != http.StatusConflict {
+		t.Fatalf("期望409， 实际状态码为：%d, 响应：%s", first.Code, first.Body.String())
 	}
 }

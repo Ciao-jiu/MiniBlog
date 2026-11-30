@@ -13,7 +13,7 @@ type Claims struct {
 }
 
 func JwtKey() []byte {
-	return []byte(config.Env("MINIBLOG_JWT_SECRET", "local-development-secret-change-me"))
+	return []byte(config.MustEnv("MINIBLOG_JWT_SECRET"))
 }
 
 func GenerateToken(userID uint) (string, error) {
